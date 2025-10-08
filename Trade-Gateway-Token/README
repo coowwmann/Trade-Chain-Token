@@ -1,0 +1,289 @@
+# International Trade Settlement Token (ITST)
+A blockchain-based tokenized settlement system for international trade that automates payment releases through verified shipping milestones on the Stacks blockchain.
+
+##  Table of Contents
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Functions Reference](#functions-reference)
+- [Trade Workflow](#trade-workflow)
+- [Security](#security)
+
+##  Overview
+ITST is a smart contract written in Clarity that facilitates secure, automated international trade settlements. It eliminates intermediaries by providing:
+
+- **Escrow-based trade agreements** between exporters and importers
+- **Document verification and tracking** for trade compliance
+- **Automated token settlement** upon shipment confirmation
+- **Multi-party trade finance workflows** with cryptographic proof
+
+##  Features
+### Token Management
+- SIP-010 compliant fungible token
+- Transfer tokens between accounts
+- Approve spending allowances
+- Delegated transfers (transferFrom)
+- Account freeze/unfreeze capabilities
+- Contract pause/resume functionality
+
+### Trade Finance Operations
+- Create escrow-based trade agreements
+- Approve trade agreements (importer)
+- Register shipments with tracking numbers
+- Confirm goods delivery and automatic settlement
+- Document submission and verification
+- Complete trade lifecycle tracking
+
+### Security Features
+- Role-based access control
+- Account freeze mechanism
+- Contract pause for emergency situations
+- Input validation on all functions
+- Protection against reentrancy attacks
+
+##  Architecture
+### Token Details
+- **Name**: International Trade Settlement Token
+- **Symbol**: ITST
+- **Decimals**: 6
+- **Total Supply**: 1,000,000,000,000 (1 trillion tokens)
+
+### Trade States
+```
+PENDING → APPROVED → SHIPPED → COMPLETED
+                    ↓
+                CANCELLED
+```
+
+### Shipment States
+```
+IN_TRANSIT → DELIVERED
+           ↓
+         FAILED
+```
+
+##  Installation
+### Prerequisites
+- [Clarinet](https://github.com/hirosystems/clarinet) v1.0.0 or higher
+- Node.js v14+ (for testing)
+
+### Setup
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/itst-contract.git
+cd itst-contract
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Check the contract:
+```bash
+clarinet check
+```
+
+4. Run tests:
+```bash
+clarinet test
+npm test
+```
+
+##  Usage
+### Deploying the Contract
+
+```bash
+clarinet integrate
+```
+
+### Basic Token Operations
+
+#### Transfer Tokens
+```clarity
+(contract-call? .itst-contract transfer-tokens 
+  u1000000  ;; amount (1 token with 6 decimals)
+  tx-sender ;; sender
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM ;; recipient
+  none      ;; optional memo
+)
+```
+
+#### Approve Spender
+```clarity
+(contract-call? .itst-contract authorize-spender
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM ;; spender
+  u5000000  ;; approved amount
+)
+```
+
+#### Check Balance
+```clarity
+(contract-call? .itst-contract get-account-balance
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
+)
+```
+
+### Trade Finance Operations
+#### 1. Initiate Trade Agreement (Exporter)
+```clarity
+(contract-call? .itst-contract initiate-trade-agreement
+  'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG ;; importer
+  u10000000    ;; escrow amount (10 tokens)
+  (some "REF-2024-001") ;; optional reference code
+)
+;; Returns: (ok u0) - trade ID
+```
+
+#### 2. Approve Trade Agreement (Importer)
+```clarity
+(contract-call? .itst-contract approve-trade-agreement
+  u0 ;; trade ID
+)
+```
+
+#### 3. Register Shipment (Exporter)
+```clarity
+(contract-call? .itst-contract register-shipment
+  u0                ;; trade ID
+  "TRACK-123456789" ;; tracking number
+)
+;; Returns: (ok u0) - shipment ID
+```
+
+#### 4. Submit Trade Documents
+```clarity
+(contract-call? .itst-contract submit-trade-document
+  u0                ;; trade ID
+  "BILL_OF_LADING"  ;; document type
+  0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef ;; document hash
+)
+```
+
+#### 5. Verify Trade Documents
+```clarity
+(contract-call? .itst-contract verify-trade-document
+  u0               ;; trade ID
+  "BILL_OF_LADING" ;; document type
+)
+```
+
+#### 6. Confirm Delivery and Release Payment (Importer)
+```clarity
+(contract-call? .itst-contract confirm-goods-delivery
+  u0 ;; shipment ID
+)
+;; Automatically releases escrowed tokens to importer
+```
+
+##  Functions Reference
+### Read-Only Functions
+
+| Function | Description | Returns |
+|----------|-------------|---------|
+| `get-token-name` | Get token name | `(ok "International Trade Settlement Token")` |
+| `get-token-symbol` | Get token symbol | `(ok "ITST")` |
+| `get-token-decimals` | Get decimal places | `(ok u6)` |
+| `get-total-token-supply` | Get total supply | `(ok u1000000000000)` |
+| `get-account-balance` | Get account balance | `(ok uint)` |
+| `get-spending-allowance` | Get spending allowance | `(ok uint)` |
+| `check-if-account-frozen` | Check if account is frozen | `(ok bool)` |
+| `check-if-contract-paused` | Check if contract is paused | `(ok bool)` |
+| `get-trade-agreement-details` | Get trade details | `(ok (optional {...}))` |
+| `get-shipment-details` | Get shipment details | `(ok (optional {...}))` |
+| `get-trade-document` | Get document details | `(ok (optional {...}))` |
+
+### Public Functions - Token Operations
+
+| Function | Parameters | Description |
+|----------|------------|-------------|
+| `transfer-tokens` | amount, sender, recipient, memo | Transfer tokens |
+| `authorize-spender` | spender, amount | Approve spending allowance |
+| `transfer-tokens-from` | amount, owner, recipient, memo | Delegated transfer |
+
+### Public Functions - Trade Operations
+
+| Function | Parameters | Description |
+|----------|------------|-------------|
+| `initiate-trade-agreement` | importer, amount, reference | Create trade agreement |
+| `approve-trade-agreement` | trade-id | Approve trade (importer) |
+| `register-shipment` | trade-id, tracking-number | Register shipment |
+| `confirm-goods-delivery` | shipment-id | Confirm delivery & settle |
+| `submit-trade-document` | trade-id, doc-type, doc-hash | Submit document |
+| `verify-trade-document` | trade-id, doc-type | Verify document |
+
+### Admin Functions (Owner Only)
+
+| Function | Parameters | Description |
+|----------|------------|-------------|
+| `mint-new-tokens` | amount, recipient | Mint new tokens |
+| `freeze-user-account` | account | Freeze account |
+| `unfreeze-user-account` | account | Unfreeze account |
+| `pause-all-operations` | - | Pause contract |
+| `resume-all-operations` | - | Resume contract |
+| `update-metadata-uri` | uri | Update metadata URI |
+
+##  Trade Workflow
+
+```
+┌─────────────┐
+│  EXPORTER   │
+└──────┬──────┘
+       │ 1. initiate-trade-agreement (locks tokens in escrow)
+       ▼
+┌─────────────┐
+│  IMPORTER   │
+└──────┬──────┘
+       │ 2. approve-trade-agreement
+       ▼
+┌─────────────┐
+│  EXPORTER   │
+└──────┬──────┘
+       │ 3. register-shipment (with tracking number)
+       ▼
+┌──────────────┐
+│ BOTH PARTIES │
+└──────┬───────┘
+       │ 4. submit-trade-document & verify-trade-document
+       ▼
+┌─────────────┐
+│  IMPORTER   │
+└──────┬──────┘
+       │ 5. confirm-goods-delivery (releases escrowed tokens)
+       ▼
+┌─────────────┐
+│  COMPLETED  │
+└─────────────┘
+```
+
+##  Security
+### Error Codes
+
+| Code | Error | Description |
+|------|-------|-------------|
+| u100 | ERR-UNAUTHORIZED-ACCESS | Caller not authorized |
+| u101 | ERR-INSUFFICIENT-TOKEN-BALANCE | Insufficient balance |
+| u102 | ERR-INVALID-TOKEN-AMOUNT | Invalid amount |
+| u103 | ERR-ACCOUNT-FROZEN | Account is frozen |
+| u104 | ERR-ALLOWANCE-EXCEEDED | Allowance exceeded |
+| u105 | ERR-TRADE-NOT-FOUND | Trade not found |
+| u106 | ERR-INVALID-TRADE-STATUS | Invalid trade status |
+| u107 | ERR-SHIPMENT-NOT-FOUND | Shipment not found |
+| u108 | ERR-CONTRACT-PAUSED | Contract is paused |
+| u109 | ERR-DUPLICATE-ENTRY | Duplicate entry |
+| u110 | ERR-DOCUMENT-NOT-FOUND | Document not found |
+| u111 | ERR-CALLER-NOT-OWNER | Not contract owner |
+| u112 | ERR-INVALID-RECIPIENT | Invalid recipient |
+| u113 | ERR-INVALID-SPENDER | Invalid spender |
+
+### Security Best Practices
+
+1. **Input Validation**: All inputs are validated before processing
+2. **Access Control**: Role-based permissions for all operations
+3. **Reentrancy Protection**: State changes before external calls
+4. **Frozen Accounts**: Ability to freeze suspicious accounts
+5. **Emergency Pause**: Contract can be paused in emergencies
+6. **No Self-Operations**: Prevents self-transfers and self-approvals
